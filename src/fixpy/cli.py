@@ -28,12 +28,11 @@ import typer
 from rich.console import Console
 
 from . import __version__
-from .analyzers import analyze
+from .engine import analysis_to_dict, analyze_traceback
 from .formatter import render
 from .helpers.clipboard import read_clipboard
 from .helpers.file_watcher import watch_file
 from .i18n import get_strings
-from .parser import TracebackParser
 
 app = typer.Typer(
     name="fixpy",
@@ -42,7 +41,6 @@ app = typer.Typer(
     rich_markup_mode="rich",
 )
 
-_parser = TracebackParser()
 _console = Console(highlight=False)
 _err_console = Console(stderr=True, highlight=False)
 
@@ -63,37 +61,15 @@ def _run_pipeline(text: str, lang: str, as_json: bool) -> bool:
 
     Returns True if a traceback was found and rendered, False otherwise.
     """
-    parsed = _parser.parse(text)
-    if parsed is None:
+    result = analyze_traceback(text)
+    if result is None:
         return False
-
-    analysis = analyze(parsed)
+    parsed, analysis = result
 
     if as_json:
-        frame = parsed.frames[-1] if parsed.frames else None
-        data = {
-            "exception_type": analysis.exception_type,
-            "cause": analysis.cause,
-            "explanation": analysis.explanation,
-            "fix": analysis.fix,
-            "code_example": analysis.code_example,
-            "confidence": analysis.confidence,
-            "pip_install_hint": analysis.pip_install_hint,
-            "is_beginner_mistake": analysis.is_beginner_mistake,
-            "nearby_names": analysis.nearby_names,
-            "smart_suggestions": analysis.smart_suggestions,
-            "location": (
-                {
-                    "file": frame.file,
-                    "line": frame.line_number,
-                    "function": frame.function_name,
-                    "source_snippet": frame.source_snippet,
-                }
-                if frame
-                else None
-            ),
-        }
-        typer.echo(json.dumps(data, ensure_ascii=False, indent=2))
+        typer.echo(
+            json.dumps(analysis_to_dict(parsed, analysis), ensure_ascii=False, indent=2)
+        )
     else:
         render(parsed, analysis, lang=lang, console=_console)
 
