@@ -35,6 +35,30 @@ cd fixpy
 pip install -e ".[dev]"
 ```
 
+### HTTP API
+
+Install the API dependencies and start the service:
+
+```bash
+pip install "fixpy-traceback[api]"
+uvicorn fixpy.api:app --host 0.0.0.0 --port 8000
+```
+
+Available endpoints:
+
+- `GET /health` — service status and version.
+- `POST /analyze` — analyze JSON such as `{"traceback": "Traceback (most recent call last): ..."}`.
+- `GET /docs` — interactive API schema.
+
+`FIXPY_API_MAX_REQUEST_BYTES` sets the maximum request body size (default: `1000000`).
+
+Build and run the container:
+
+```bash
+docker build -t fixpy-api .
+docker run --rm -p 8000:8000 -e FIXPY_API_MAX_REQUEST_BYTES=1000000 fixpy-api
+```
+
 ---
 
 ## Usage
